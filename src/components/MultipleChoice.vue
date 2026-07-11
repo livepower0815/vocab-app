@@ -1,8 +1,12 @@
 <template>
   <div class="mc-card">
     <div class="question-label">這個單字的意思是？</div>
-    <div class="word-display">{{ question.word }}</div>
-    <div class="example">{{ question.example }}</div>
+    <div class="word-row">
+      <div class="word-display">{{ question.word }} <span class="zhuyin-hint" v-if="question.zhuyin">{{ question.zhuyin }}</span></div>
+      <button class="btn-speak" @click="speak" title="播放發音">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+    </div>
 
     <div class="options">
       <button
@@ -37,6 +41,14 @@ const emit = defineEmits(['answer'])
 const answered = ref(false)
 const selected = ref(null)
 const isCorrect = ref(false)
+
+function speak() {
+  const utterance = new SpeechSynthesisUtterance(props.question.word)
+  utterance.lang = 'en-US'
+  utterance.rate = 0.85
+  speechSynthesis.cancel()
+  speechSynthesis.speak(utterance)
+}
 
 const options = computed(() => {
   const wrong = words
@@ -78,18 +90,48 @@ function getOptionClass(opt) {
   letter-spacing: 0.05em;
 }
 
+.word-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .word-display {
   font-size: 2.8rem;
   font-weight: 800;
   color: #2d3748;
-  margin-bottom: 12px;
 }
 
-.example {
-  font-size: 0.9rem;
+.btn-speak {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #e2e8f0;
+  background: #f7fafc;
+  color: #764ba2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-speak:hover {
+  background: #f3e8ff;
+  border-color: #764ba2;
+}
+
+.btn-speak:active {
+  transform: scale(0.92);
+}
+
+.zhuyin-hint {
+  font-size: 1.2rem;
+  font-weight: 400;
   color: #a0aec0;
-  font-style: italic;
-  margin-bottom: 32px;
+  margin-left: 8px;
 }
 
 .options {

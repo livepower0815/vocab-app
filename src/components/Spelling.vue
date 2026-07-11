@@ -1,11 +1,10 @@
 <template>
   <div class="sp-card">
     <div class="question-label">請拼出這個單字</div>
-    <div class="meaning-display">{{ question.meaning }}</div>
-
-    <div class="hint-row">
-      <button class="btn-hint" @click="revealHint" :disabled="hintLevel >= maxHints || answered">
-        提示 ({{ hintLevel }}/{{ maxHints }})
+    <div class="meaning-row">
+      <div class="meaning-display">{{ question.meaning }} <span class="zhuyin-hint" v-if="question.zhuyin">{{ question.zhuyin }}</span></div>
+      <button class="btn-speak" @click="speak" title="播放發音">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </button>
     </div>
 
@@ -15,13 +14,13 @@
         :key="i"
         class="letter-cell"
         :class="cellClass(i)"
-        :contenteditable="!isRevealed(i) && !answered"
+        :contenteditable="!answered"
         :data-index="i"
         @input="onCellInput($event, i)"
         @keydown="onCellKeydown($event, i)"
         @paste.prevent
         ref="cellRefs"
-      >{{ isRevealed(i) ? ch.upper : userChars[i] }}</span>
+      >{{ userChars[i] }}</span>
     </div>
 
     <button
@@ -39,7 +38,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 
 const props = defineProps({
   question: Object,
@@ -49,42 +48,19 @@ const emit = defineEmits(['answer'])
 
 const answered = ref(false)
 const isCorrect = ref(false)
-const hintLevel = ref(0)
 const cellRefs = ref([])
 
 const word = computed(() => props.question.word)
 const len = computed(() => word.value.length)
 
-const maxHints = computed(() => Math.floor(len.value / 2))
-
-// Each cell: { upper: original char }
-const cells = computed(() =>
-  word.value.split('').map(ch => ({ upper: ch }))
-)
+const cells = computed(() => word.value.split(''))
 
 // Track user-typed characters per cell
 const userChars = reactive({})
 
-function isRevealed(i) {
-  // First letter always revealed; hint reveals from index 1 up to hintLevel
-  return i === 0 || i <= hintLevel.value
-}
-
-// When hintLevel changes, fill in revealed chars and clear their editable text
-watch(hintLevel, () => {
-  for (let i = 0; i <= hintLevel.value; i++) {
-    userChars[i] = word.value[i]
-  }
-  nextTick(() => {
-    // Focus first empty cell
-    const idx = firstEmptyIndex()
-    if (idx !== -1) focusCell(idx)
-  })
-})
-
 function firstEmptyIndex() {
   for (let i = 0; i < len.value; i++) {
-    if (!isRevealed(i) && !userChars[i]) return i
+    if (!userChars[i]) return i
   }
   return -1
 }
@@ -100,7 +76,6 @@ function cellClass(i) {
   if (answered.value) {
     return userChars[i]?.toLowerCase() === word.value[i].toLowerCase() ? 'cell-correct' : 'cell-wrong'
   }
-  if (isRevealed(i)) return 'cell-revealed'
   if (userChars[i]) return 'cell-filled'
   return ''
 }
@@ -119,19 +94,18 @@ function focusCell(i) {
 }
 
 function onCellInput(e, i) {
-  if (isRevealed(i) || answered.value) {
-    e.target.textContent = isRevealed(i) ? word.value[i] : (userChars[i] || '')
+  if (answered.value) {
+    e.target.textContent = userChars[i] || ''
     return
   }
   const text = e.target.textContent.replace(/[^a-zA-Z]/g, '')
-  const ch = text.slice(-1) // Take last typed char
+  const ch = text.slice(-1)
   e.target.textContent = ch
   userChars[i] = ch
 
   if (ch) {
-    // Move to next empty cell
     for (let j = i + 1; j < len.value; j++) {
-      if (!isRevealed(j) && !userChars[j]) {
+      if (!userChars[j]) {
         nextTick(() => focusCell(j))
         return
       }
@@ -144,40 +118,34 @@ function onCellKeydown(e, i) {
 
   if (e.key === 'Backspace') {
     e.preventDefault()
-    if (userChars[i] && !isRevealed(i)) {
+    if (userChars[i]) {
       userChars[i] = ''
       const el = cellRefs.value[i]
       if (el) el.textContent = ''
-    } else {
-      // Move to previous editable cell
-      for (let j = i - 1; j >= 0; j--) {
-        if (!isRevealed(j)) {
-          userChars[j] = ''
-          const el = cellRefs.value[j]
-          if (el) el.textContent = ''
-          nextTick(() => focusCell(j))
-          return
-        }
-      }
+    } else if (i > 0) {
+      userChars[i - 1] = ''
+      const el = cellRefs.value[i - 1]
+      if (el) el.textContent = ''
+      nextTick(() => focusCell(i - 1))
     }
   } else if (e.key === 'ArrowLeft') {
     e.preventDefault()
-    for (let j = i - 1; j >= 0; j--) {
-      if (!isRevealed(j)) { focusCell(j); return }
-    }
+    if (i > 0) focusCell(i - 1)
   } else if (e.key === 'ArrowRight') {
     e.preventDefault()
-    for (let j = i + 1; j < len.value; j++) {
-      if (!isRevealed(j)) { focusCell(j); return }
-    }
+    if (i < len.value - 1) focusCell(i + 1)
   } else if (e.key === 'Enter') {
     e.preventDefault()
     submitAnswer()
   }
 }
 
-function revealHint() {
-  if (hintLevel.value < maxHints.value) hintLevel.value++
+function speak() {
+  const utterance = new SpeechSynthesisUtterance(word.value)
+  utterance.lang = 'en-US'
+  utterance.rate = 0.85
+  speechSynthesis.cancel()
+  speechSynthesis.speak(utterance)
 }
 
 function submitAnswer() {
@@ -189,12 +157,8 @@ function submitAnswer() {
 }
 
 onMounted(async () => {
-  // Reveal first letter
-  userChars[0] = word.value[0]
   await nextTick()
-  // Focus first editable cell
-  const idx = firstEmptyIndex()
-  if (idx !== -1) focusCell(idx)
+  focusCell(0)
 })
 </script>
 
@@ -214,38 +178,48 @@ onMounted(async () => {
   letter-spacing: 0.05em;
 }
 
+.meaning-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
 .meaning-display {
   font-size: 2.8rem;
   font-weight: 800;
   color: #2d3748;
-  margin-bottom: 20px;
 }
 
-.hint-row {
+.btn-speak {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #e2e8f0;
+  background: #f7fafc;
+  color: #764ba2;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.btn-hint {
-  background: #ebf4ff;
-  color: #3182ce;
-  border: 1px solid #bee3f8;
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-size: 0.8rem;
+  justify-content: center;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s;
+  flex-shrink: 0;
 }
 
-.btn-hint:hover:not(:disabled) {
-  background: #bee3f8;
+.btn-speak:hover {
+  background: #f3e8ff;
+  border-color: #764ba2;
 }
 
-.btn-hint:disabled {
-  opacity: 0.45;
-  cursor: default;
+.btn-speak:active {
+  transform: scale(0.92);
+}
+
+.zhuyin-hint {
+  font-size: 1.2rem;
+  font-weight: 400;
+  color: #a0aec0;
+  margin-left: 8px;
 }
 
 .letter-cells {
@@ -279,13 +253,6 @@ onMounted(async () => {
 .letter-cell:focus {
   border-color: #764ba2;
   box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.15);
-}
-
-.letter-cell.cell-revealed {
-  background: #ebf4ff;
-  color: #3182ce;
-  border-color: #bee3f8;
-  cursor: default;
 }
 
 .letter-cell.cell-filled {

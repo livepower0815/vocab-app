@@ -4,7 +4,7 @@
       <div class="quiz-header">
         <button class="btn-back" @click="$emit('back')">← 返回</button>
         <div class="progress-info">
-          <span class="question-count">第 {{ currentIndex + 1 }} / {{ words.length }} 題</span>
+          <span class="question-count">第 {{ currentIndex + 1 }} / {{ totalQuestions }} 題</span>
           <span class="score-info">得分: {{ score }}</span>
         </div>
       </div>
@@ -48,19 +48,22 @@ const emit = defineEmits(['finish', 'back'])
 const currentIndex = ref(0)
 const score = ref(0)
 
-const questions = props.words.map((word, i) => ({
-  ...word,
-  type: i % 2 === 0 ? 'multiple' : 'spelling',
-}))
+// Each word appears twice: once as multiple choice, once as spelling
+const questions = [
+  ...props.words.map(word => ({ ...word, type: 'multiple' })),
+  ...props.words.map(word => ({ ...word, type: 'spelling' })),
+].sort(() => Math.random() - 0.5)
+
+const totalQuestions = questions.length
 
 const currentQuestion = computed(() => questions[currentIndex.value])
-const progressPercent = computed(() => (currentIndex.value / props.words.length) * 100)
+const progressPercent = computed(() => (currentIndex.value / totalQuestions) * 100)
 
 function handleAnswer(correct) {
   if (correct) score.value++
 
   setTimeout(() => {
-    if (currentIndex.value + 1 >= props.words.length) {
+    if (currentIndex.value + 1 >= totalQuestions) {
       emit('finish', score.value)
     } else {
       currentIndex.value++

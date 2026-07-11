@@ -3,15 +3,23 @@
     <div class="container">
       <div class="header">
         <h1>英文單字學習</h1>
-        <p class="subtitle">共 {{ words.length }} 個單字，開始測驗隨機抽取 10 題</p>
-        <button class="btn-start" @click="$emit('start')">開始測驗</button>
+        <p class="subtitle">已選 {{ enabledCount }} / {{ words.length }} 個單字（每個單字各考選擇題＋拼字題）</p>
+        <button class="btn-start" :disabled="enabledCount === 0" @click="$emit('start', enabledIds)">開始測驗</button>
       </div>
 
       <div class="word-grid">
-        <div v-for="word in words" :key="word.id" class="word-card">
+        <div
+          v-for="word in words"
+          :key="word.id"
+          class="word-card"
+          :class="{ disabled: !enabled[word.id] }"
+          @click="toggleWord(word.id)"
+        >
+          <div class="card-toggle" :class="{ on: enabled[word.id] }">
+            <div class="toggle-knob"></div>
+          </div>
           <div class="word-en">{{ word.word }}</div>
-          <div class="word-zh">{{ word.meaning }}</div>
-          <div class="word-example">{{ word.example }}</div>
+          <div class="word-zh">{{ word.meaning }} <span class="word-zhuyin" v-if="word.zhuyin">{{ word.zhuyin }}</span></div>
         </div>
       </div>
     </div>
@@ -19,9 +27,19 @@
 </template>
 
 <script setup>
+import { reactive, computed } from 'vue'
 import { words } from '../data/words.js'
 
 defineEmits(['start'])
+
+const enabled = reactive(Object.fromEntries(words.map(w => [w.id, true])))
+
+function toggleWord(id) {
+  enabled[id] = !enabled[id]
+}
+
+const enabledIds = computed(() => words.filter(w => enabled[w.id]).map(w => w.id))
+const enabledCount = computed(() => enabledIds.value.length)
 </script>
 
 <style scoped>
@@ -81,15 +99,52 @@ h1 {
 .word-card {
   background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.25);
   border-radius: 16px;
   padding: 20px;
-  transition: transform 0.2s, background 0.2s;
+  transition: transform 0.2s, background 0.2s, opacity 0.2s, border-color 0.2s;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
 }
 
 .word-card:hover {
   transform: translateY(-3px);
   background: rgba(255, 255, 255, 0.22);
+}
+
+.word-card.disabled {
+  opacity: 0.4;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.card-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 0.2s;
+  padding: 2px;
+}
+
+.card-toggle.on {
+  background: #68d391;
+}
+
+.toggle-knob {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+  transform: translateX(0);
+}
+
+.card-toggle.on .toggle-knob {
+  transform: translateX(16px);
 }
 
 .word-en {
@@ -105,10 +160,9 @@ h1 {
   margin-bottom: 8px;
 }
 
-.word-example {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.65);
-  font-style: italic;
-  line-height: 1.4;
+.word-zhuyin {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin-left: 6px;
 }
 </style>

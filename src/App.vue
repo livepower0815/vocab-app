@@ -1,6 +1,6 @@
 <template>
   <div class="app">
-    <WordList v-if="view === 'list'" @start="startQuiz" />
+    <WordList v-if="view === 'list'" @start="startQuiz" ref="wordListRef" />
     <Quiz
       v-else-if="view === 'quiz'"
       :words="selectedWords"
@@ -10,7 +10,7 @@
     <Result
       v-else-if="view === 'result'"
       :score="quizScore"
-      :total="selectedWords.length"
+      :total="selectedWords.length * 2"
       @restart="startQuiz"
       @home="view = 'list'"
     />
@@ -27,9 +27,13 @@ import { words } from './data/words.js'
 const view = ref('list')
 const selectedWords = ref([])
 const quizScore = ref(0)
+const lastEnabledIds = ref([])
 
-function startQuiz() {
-  selectedWords.value = [...words].sort(() => Math.random() - 0.5).slice(0, 10)
+function startQuiz(enabledIds) {
+  const ids = enabledIds || lastEnabledIds.value
+  lastEnabledIds.value = ids
+  const enabled = words.filter(w => ids.includes(w.id))
+  selectedWords.value = [...enabled].sort(() => Math.random() - 0.5)
   view.value = 'quiz'
 }
 
