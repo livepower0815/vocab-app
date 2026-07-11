@@ -37,7 +37,7 @@
           <div class="group-badge" :class="{ added: isInGroup(word.id) }">
             {{ isInGroup(word.id) ? '✓' : '+' }}
           </div>
-          <div class="word-en">{{ word.word }}</div>
+          <div class="word-en">{{ word.word || word.sentence }}</div>
           <div class="word-zh">{{ word.meaning }} <span class="word-zhuyin" v-if="word.zhuyin">{{ word.zhuyin }}</span></div>
         </div>
       </div>
@@ -54,7 +54,7 @@
           <div class="card-toggle" :class="{ on: enabled[word.id] }">
             <div class="toggle-knob"></div>
           </div>
-          <div class="word-en">{{ word.word }}</div>
+          <div class="word-en">{{ word.word || word.sentence }}</div>
           <div class="word-zh">{{ word.meaning }} <span class="word-zhuyin" v-if="word.zhuyin">{{ word.zhuyin }}</span></div>
         </div>
       </div>

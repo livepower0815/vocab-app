@@ -18,7 +18,7 @@
       :score="quizScore"
       :total="selectedWords.length"
       @restart="startQuiz"
-      @home="view = 'groups'"
+      @home="view = 'list'"
     />
   </div>
 </template>
