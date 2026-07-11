@@ -45,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 
 const props = defineProps({
   question: Object,
@@ -178,6 +178,10 @@ function submitAnswer() {
   else playWrong()
   emit('answer', isCorrect.value)
 }
+
+onMounted(() => {
+  setTimeout(() => speak(), 300)
+})
 </script>
 
 <style scoped>
