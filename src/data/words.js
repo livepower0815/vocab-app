@@ -25,12 +25,17 @@ export const words = [
   { id: 23, word: 'baby', meaning: '嬰兒', zhuyin: 'ㄧㄥ ㄦˊ' },
   { id: 24, word: 'ducks', meaning: '鴨子', zhuyin: 'ㄧㄚ ㄗ˙' },
   { id: 25, word: 'special', meaning: '特別的', zhuyin: 'ㄊㄜˋ ㄅㄧㄝˊ ㄉㄜ˙' },
+  { id: 76, word: 'cousin', meaning: '表/堂兄弟姊妹', zhuyin: 'ㄅㄧㄠˇ ㄊㄤˊ ㄒㄩㄥ ㄉㄧˋ ㄐㄧㄝˇ ㄇㄟˋ' },
+  { id: 79, word: 'short', meaning: '矮的', zhuyin: 'ㄞˇ ㄉㄜ˙' },
+  { id: 80, word: 'handsome', meaning: '帥的', zhuyin: 'ㄕㄨㄞˋ ㄉㄜ˙' },
+  { id: 77, word: 'tall', meaning: '高的', zhuyin: 'ㄍㄠ ㄉㄜ˙' },
 
   // === 句子 ===
   { id: 26, sentence: "Who's this", meaning: '這是誰', zhuyin: 'ㄓㄜˋ ㄕˋ ㄕㄟˊ' },
   { id: 27, sentence: "This is my mom", meaning: '這是我的媽媽', zhuyin: 'ㄓㄜˋ ㄕˋ ㄨㄛˇ ㄉㄜ˙ ㄇㄚ ㄇㄚ˙' },
   { id: 28, sentence: "He's short", meaning: '他很矮', zhuyin: 'ㄊㄚ ㄏㄣˇ ㄞˇ' },
   { id: 29, sentence: "She's tall", meaning: '她很高', zhuyin: 'ㄊㄚ ㄏㄣˇ ㄍㄠ' },
+  { id: 78, sentence: "She's old", meaning: '她很老', zhuyin: 'ㄊㄚ ㄏㄣˇ ㄌㄠˇ' },
   { id: 30, sentence: "What's this", meaning: '這是什麼', zhuyin: 'ㄓㄜˋ ㄕˋ ㄕㄜˊ ㄇㄜ˙' },
   { id: 31, sentence: "It's a book", meaning: '這是一本書', zhuyin: 'ㄓㄜˋ ㄕˋ ㄧ ㄅㄣˇ ㄕㄨ' },
   { id: 32, sentence: "I have a pen", meaning: '我有一支筆', zhuyin: 'ㄨㄛˇ ㄧㄡˇ ㄧ ㄓ ㄅㄧˇ' },

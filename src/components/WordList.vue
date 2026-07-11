@@ -115,7 +115,7 @@ const filteredWords = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   if (!q) return allWords
   return allWords.filter(w =>
-    w.word.toLowerCase().includes(q) ||
+    (w.word || w.sentence || '').toLowerCase().includes(q) ||
     w.meaning.includes(q) ||
     (w.zhuyin && w.zhuyin.includes(q))
   )
