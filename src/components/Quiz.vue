@@ -13,19 +13,7 @@
         <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
       </div>
 
-      <div class="type-badge" :class="currentQuestion.type">
-        {{ currentQuestion.type === 'multiple' ? '選擇題' : '拼字題' }}
-      </div>
-
-      <MultipleChoice
-        v-if="currentQuestion.type === 'multiple'"
-        :key="currentIndex"
-        :question="currentQuestion"
-        :all-words="words"
-        @answer="handleAnswer"
-      />
       <Spelling
-        v-else
         :key="currentIndex"
         :question="currentQuestion"
         @answer="handleAnswer"
@@ -36,7 +24,6 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import MultipleChoice from './MultipleChoice.vue'
 import Spelling from './Spelling.vue'
 
 const props = defineProps({
@@ -48,11 +35,7 @@ const emit = defineEmits(['finish', 'back'])
 const currentIndex = ref(0)
 const score = ref(0)
 
-// Each word appears twice: once as multiple choice, once as spelling
-const questions = [
-  ...props.words.map(word => ({ ...word, type: 'multiple' })),
-  ...props.words.map(word => ({ ...word, type: 'spelling' })),
-].sort(() => Math.random() - 0.5)
+const questions = [...props.words].sort(() => Math.random() - 0.5)
 
 const totalQuestions = questions.length
 
@@ -132,24 +115,4 @@ function handleAnswer(correct) {
   transition: width 0.4s ease;
 }
 
-.type-badge {
-  display: inline-block;
-  padding: 4px 16px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  margin-bottom: 20px;
-}
-
-.type-badge.multiple {
-  background: rgba(99, 179, 237, 0.3);
-  color: #bee3f8;
-  border: 1px solid rgba(99, 179, 237, 0.4);
-}
-
-.type-badge.spelling {
-  background: rgba(154, 230, 180, 0.3);
-  color: #c6f6d5;
-  border: 1px solid rgba(154, 230, 180, 0.4);
-}
 </style>

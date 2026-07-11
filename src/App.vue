@@ -10,7 +10,7 @@
     <Result
       v-else-if="view === 'result'"
       :score="quizScore"
-      :total="selectedWords.length * 2"
+      :total="selectedWords.length"
       @restart="startQuiz"
       @home="view = 'list'"
     />

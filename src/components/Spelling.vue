@@ -11,17 +11,23 @@
 
     <div class="letter-cells">
       <span
-        v-for="(ch, i) in cells"
+        v-for="(ch, i) in len"
         :key="i"
         class="letter-cell"
         :class="cellClass(i)"
-        :contenteditable="!answered"
-        :data-index="i"
-        @input="onCellInput($event, i)"
-        @keydown="onCellKeydown($event, i)"
-        @paste.prevent
-        ref="cellRefs"
-      >{{ userChars[i] }}</span>
+        @click="removeChar(i)"
+      >{{ userChars[i] || '' }}</span>
+    </div>
+
+    <div class="letter-picks">
+      <button
+        v-for="(letter, i) in shuffledLetters"
+        :key="i"
+        class="pick-btn"
+        :class="{ used: letter.used }"
+        :disabled="letter.used || answered"
+        @click="pickLetter(i)"
+      >{{ letter.ch }}</button>
     </div>
 
     <button
@@ -39,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed } from 'vue'
 
 const props = defineProps({
   question: Object,
@@ -49,22 +55,52 @@ const emit = defineEmits(['answer'])
 
 const answered = ref(false)
 const isCorrect = ref(false)
-const cellRefs = ref([])
+
+// Sound effects using Web Audio API
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+
+function playTone(freq, duration, type = 'sine', volume = 0.3) {
+  const osc = audioCtx.createOscillator()
+  const gain = audioCtx.createGain()
+  osc.type = type
+  osc.frequency.value = freq
+  gain.gain.value = volume
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration)
+  osc.connect(gain)
+  gain.connect(audioCtx.destination)
+  osc.start()
+  osc.stop(audioCtx.currentTime + duration)
+}
+
+function playPick() {
+  playTone(600, 0.08, 'sine', 0.2)
+}
+
+function playRemove() {
+  playTone(300, 0.1, 'triangle', 0.15)
+}
+
+function playCorrect() {
+  playTone(523, 0.12, 'sine', 0.25)
+  setTimeout(() => playTone(659, 0.12, 'sine', 0.25), 100)
+  setTimeout(() => playTone(784, 0.2, 'sine', 0.25), 200)
+}
+
+function playWrong() {
+  playTone(200, 0.2, 'sawtooth', 0.15)
+  setTimeout(() => playTone(160, 0.3, 'sawtooth', 0.15), 200)
+}
 
 const word = computed(() => props.question.word)
 const len = computed(() => word.value.length)
 
-const cells = computed(() => word.value.split(''))
-
-// Track user-typed characters per cell
 const userChars = reactive({})
 
-function firstEmptyIndex() {
-  for (let i = 0; i < len.value; i++) {
-    if (!userChars[i]) return i
-  }
-  return -1
-}
+// Shuffled letters from the word
+const shuffledLetters = reactive(
+  word.value.split('').map(ch => ({ ch: ch.toLowerCase(), used: false }))
+    .sort(() => Math.random() - 0.5)
+)
 
 const allFilled = computed(() => {
   for (let i = 0; i < len.value; i++) {
@@ -73,72 +109,56 @@ const allFilled = computed(() => {
   return true
 })
 
+function firstEmptyIndex() {
+  for (let i = 0; i < len.value; i++) {
+    if (!userChars[i]) return i
+  }
+  return -1
+}
+
+function pickLetter(pickIndex) {
+  if (answered.value) return
+  const slot = firstEmptyIndex()
+  if (slot === -1) return
+  userChars[slot] = shuffledLetters[pickIndex].ch
+  shuffledLetters[pickIndex].used = true
+  userChars[`_src_${slot}`] = pickIndex
+  playPick()
+}
+
+function removeChar(slot) {
+  if (answered.value || !userChars[slot]) return
+  playRemove()
+  const pickIndex = userChars[`_src_${slot}`]
+  if (pickIndex !== undefined) {
+    shuffledLetters[pickIndex].used = false
+  }
+  // Shift chars left to fill the gap
+  const slots = []
+  const sources = []
+  for (let i = 0; i < len.value; i++) {
+    if (i !== slot && userChars[i]) {
+      slots.push(userChars[i])
+      sources.push(userChars[`_src_${i}`])
+    }
+  }
+  for (let i = 0; i < len.value; i++) {
+    if (i < slots.length) {
+      userChars[i] = slots[i]
+      userChars[`_src_${i}`] = sources[i]
+    } else {
+      userChars[i] = ''
+      delete userChars[`_src_${i}`]
+    }
+  }
+}
+
 function cellClass(i) {
   if (answered.value) {
     return userChars[i]?.toLowerCase() === word.value[i].toLowerCase() ? 'cell-correct' : 'cell-wrong'
   }
   if (userChars[i]) return 'cell-filled'
   return ''
-}
-
-function focusCell(i) {
-  const el = cellRefs.value[i]
-  if (!el) return
-  el.focus()
-  // Place cursor at end
-  const range = document.createRange()
-  const sel = window.getSelection()
-  range.selectNodeContents(el)
-  range.collapse(false)
-  sel.removeAllRanges()
-  sel.addRange(range)
-}
-
-function onCellInput(e, i) {
-  if (answered.value) {
-    e.target.textContent = userChars[i] || ''
-    return
-  }
-  const text = e.target.textContent.replace(/[^a-zA-Z]/g, '')
-  const ch = text.slice(-1)
-  e.target.textContent = ch
-  userChars[i] = ch
-
-  if (ch) {
-    for (let j = i + 1; j < len.value; j++) {
-      if (!userChars[j]) {
-        nextTick(() => focusCell(j))
-        return
-      }
-    }
-  }
-}
-
-function onCellKeydown(e, i) {
-  if (answered.value) { e.preventDefault(); return }
-
-  if (e.key === 'Backspace') {
-    e.preventDefault()
-    if (userChars[i]) {
-      userChars[i] = ''
-      const el = cellRefs.value[i]
-      if (el) el.textContent = ''
-    } else if (i > 0) {
-      userChars[i - 1] = ''
-      const el = cellRefs.value[i - 1]
-      if (el) el.textContent = ''
-      nextTick(() => focusCell(i - 1))
-    }
-  } else if (e.key === 'ArrowLeft') {
-    e.preventDefault()
-    if (i > 0) focusCell(i - 1)
-  } else if (e.key === 'ArrowRight') {
-    e.preventDefault()
-    if (i < len.value - 1) focusCell(i + 1)
-  } else if (e.key === 'Enter') {
-    e.preventDefault()
-    submitAnswer()
-  }
 }
 
 function speak() {
@@ -154,13 +174,10 @@ function submitAnswer() {
   answered.value = true
   const typed = Array.from({ length: len.value }, (_, i) => userChars[i] || '').join('')
   isCorrect.value = typed.toLowerCase() === word.value.toLowerCase()
+  if (isCorrect.value) playCorrect()
+  else playWrong()
   emit('answer', isCorrect.value)
 }
-
-onMounted(async () => {
-  await nextTick()
-  focusCell(0)
-})
 </script>
 
 <style scoped>
@@ -236,7 +253,7 @@ onMounted(async () => {
 .letter-cells {
   display: flex;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -254,20 +271,15 @@ onMounted(async () => {
   font-family: monospace;
   color: #2d3748;
   background: #fff;
-  outline: none;
   transition: border-color 0.2s, background 0.2s;
   text-transform: lowercase;
-  caret-color: #764ba2;
-  cursor: text;
-}
-
-.letter-cell:focus {
-  border-color: #764ba2;
-  box-shadow: 0 0 0 3px rgba(118, 75, 162, 0.15);
+  cursor: pointer;
+  user-select: none;
 }
 
 .letter-cell.cell-filled {
   border-color: #764ba2;
+  background: #f3e8ff;
 }
 
 .letter-cell.cell-correct {
@@ -280,6 +292,46 @@ onMounted(async () => {
   background: #fff5f5;
   border-color: #e53e3e;
   color: #c53030;
+}
+
+.letter-picks {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.pick-btn {
+  width: 42px;
+  height: 42px;
+  border: 2px solid #cbd5e0;
+  border-radius: 10px;
+  background: #edf2f7;
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-family: monospace;
+  color: #2d3748;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: lowercase;
+  user-select: none;
+}
+
+.pick-btn:hover:not(:disabled) {
+  border-color: #764ba2;
+  background: #f3e8ff;
+  transform: translateY(-2px);
+}
+
+.pick-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.pick-btn.used {
+  opacity: 0.25;
+  cursor: default;
+  transform: none;
 }
 
 .btn-submit {

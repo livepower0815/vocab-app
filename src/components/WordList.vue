@@ -27,12 +27,29 @@
 </template>
 
 <script setup>
-import { reactive, computed } from 'vue'
+import { reactive, computed, watch } from 'vue'
 import { words } from '../data/words.js'
 
 defineEmits(['start'])
 
-const enabled = reactive(Object.fromEntries(words.map(w => [w.id, true])))
+const STORAGE_KEY = 'vocab-enabled-words'
+
+function loadEnabled() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      return Object.fromEntries(words.map(w => [w.id, parsed[w.id] ?? true]))
+    }
+  } catch {}
+  return Object.fromEntries(words.map(w => [w.id, true]))
+}
+
+const enabled = reactive(loadEnabled())
+
+watch(enabled, (val) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
+}, { deep: true })
 
 function toggleWord(id) {
   enabled[id] = !enabled[id]
