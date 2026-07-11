@@ -28,6 +28,7 @@ export const words = [
   { id: 76, word: 'cousin', meaning: '表/堂兄弟姊妹', zhuyin: 'ㄅㄧㄠˇ ㄊㄤˊ ㄒㄩㄥ ㄉㄧˋ ㄐㄧㄝˇ ㄇㄟˋ' },
   { id: 79, word: 'short', meaning: '矮的', zhuyin: 'ㄞˇ ㄉㄜ˙' },
   { id: 80, word: 'handsome', meaning: '帥的', zhuyin: 'ㄕㄨㄞˋ ㄉㄜ˙' },
+  { id: 81, word: 'pretty', meaning: '漂亮的', zhuyin: 'ㄆㄧㄠˋ ㄌㄧㄤˋ ㄉㄜ˙' },
   { id: 77, word: 'tall', meaning: '高的', zhuyin: 'ㄍㄠ ㄉㄜ˙' },
 
   // === 句子 ===
