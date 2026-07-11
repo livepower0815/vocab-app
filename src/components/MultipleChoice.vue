@@ -1,6 +1,7 @@
 <template>
   <div class="mc-card">
     <div class="question-label">這個單字的意思是？</div>
+    <img v-if="question.image" :src="question.image" alt="" class="quiz-image" />
     <div class="word-row">
       <div class="word-display">{{ question.word }} <span class="zhuyin-hint" v-if="question.zhuyin">{{ question.zhuyin }}</span></div>
       <button class="btn-speak" @click="speak" title="播放發音">
@@ -88,6 +89,16 @@ function getOptionClass(opt) {
   margin-bottom: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.quiz-image {
+  display: block;
+  max-width: 200px;
+  max-height: 140px;
+  border-radius: 12px;
+  object-fit: cover;
+  margin-bottom: 16px;
+  border: 2px solid #e2e8f0;
 }
 
 .word-row {

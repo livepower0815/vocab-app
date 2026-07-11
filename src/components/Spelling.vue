@@ -1,6 +1,7 @@
 <template>
   <div class="sp-card">
     <div class="question-label">請拼出這個單字</div>
+    <img v-if="question.image" :src="question.image" alt="" class="quiz-image" />
     <div class="meaning-row">
       <div class="meaning-display">{{ question.meaning }} <span class="zhuyin-hint" v-if="question.zhuyin">{{ question.zhuyin }}</span></div>
       <button class="btn-speak" @click="speak" title="播放發音">
@@ -176,6 +177,16 @@ onMounted(async () => {
   margin-bottom: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.quiz-image {
+  display: block;
+  max-width: 200px;
+  max-height: 140px;
+  border-radius: 12px;
+  object-fit: cover;
+  margin-bottom: 16px;
+  border: 2px solid #e2e8f0;
 }
 
 .meaning-row {
