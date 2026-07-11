@@ -1,22 +1,31 @@
 <template>
   <div class="sp-card">
-    <div class="question-label">請拼出這個單字</div>
-    <img v-if="question.image" :src="question.image" alt="" class="quiz-image" />
     <div class="meaning-row">
-      <div class="meaning-display">{{ question.meaning }} <span class="zhuyin-hint" v-if="question.zhuyin">{{ question.zhuyin }}</span></div>
+      <div class="meaning-display">
+        {{ question.meaning }} <span class="zhuyin-hint" v-if="question.zhuyin">{{ question.zhuyin }}</span>
+      </div>
       <button class="btn-speak" @click="speak" title="播放發音">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
       </button>
     </div>
 
     <div class="letter-cells">
-      <span
-        v-for="(ch, i) in len"
-        :key="i"
-        class="letter-cell"
-        :class="cellClass(i)"
-        @click="removeChar(i)"
-      >{{ userChars[i] || '' }}</span>
+      <span v-for="(ch, i) in len" :key="i" class="letter-cell" :class="cellClass(i)" @click="removeChar(i)">{{
+        userChars[i] || ''
+      }}</span>
     </div>
 
     <div class="letter-picks">
@@ -27,16 +36,12 @@
         :class="{ used: letter.used }"
         :disabled="letter.used || answered"
         @click="pickLetter(i)"
-      >{{ letter.ch }}</button>
+      >
+        {{ letter.ch }}
+      </button>
     </div>
 
-    <button
-      class="btn-submit"
-      :disabled="!allFilled || answered"
-      @click="submitAnswer"
-    >
-      確認
-    </button>
+    <button class="btn-submit" :disabled="!allFilled || answered" @click="submitAnswer">確認</button>
 
     <div v-if="answered" class="feedback" :class="isCorrect ? 'correct' : 'wrong'">
       {{ isCorrect ? '✓ 正確！' : `✗ 正確答案是：${question.word}` }}
@@ -48,7 +53,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 
 const props = defineProps({
-  question: Object,
+  question: Object
 })
 
 const emit = defineEmits(['answer'])
@@ -98,7 +103,9 @@ const userChars = reactive({})
 
 // Shuffled letters from the word
 const shuffledLetters = reactive(
-  word.value.split('').map(ch => ({ ch: ch.toLowerCase(), used: false }))
+  word.value
+    .split('')
+    .map((ch) => ({ ch: ch.toLowerCase(), used: false }))
     .sort(() => Math.random() - 0.5)
 )
 
@@ -186,28 +193,10 @@ onMounted(() => {
 
 <style scoped>
 .sp-card {
-  background: rgba(255,255,255,0.95);
+  background: rgba(255, 255, 255, 0.95);
   border-radius: 24px;
   padding: 36px 32px;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.2);
-}
-
-.question-label {
-  font-size: 0.85rem;
-  color: #718096;
-  margin-bottom: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.quiz-image {
-  display: block;
-  max-width: 200px;
-  max-height: 140px;
-  border-radius: 12px;
-  object-fit: cover;
-  margin-bottom: 16px;
-  border: 2px solid #e2e8f0;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
 }
 
 .meaning-row {
@@ -275,7 +264,9 @@ onMounted(() => {
   font-family: monospace;
   color: #2d3748;
   background: #fff;
-  transition: border-color 0.2s, background 0.2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
   text-transform: lowercase;
   cursor: pointer;
   user-select: none;
