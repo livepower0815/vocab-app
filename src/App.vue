@@ -1,6 +1,12 @@
 <template>
   <div class="app">
-    <WordList v-if="view === 'list'" @start="startQuiz" ref="wordListRef" />
+    <GroupList v-if="view === 'groups'" @select="selectGroup" />
+    <WordList
+      v-else-if="view === 'list'"
+      :groupId="activeGroupId"
+      @start="startQuiz"
+      @back="view = 'groups'"
+    />
     <Quiz
       v-else-if="view === 'quiz'"
       :words="selectedWords"
@@ -12,22 +18,29 @@
       :score="quizScore"
       :total="selectedWords.length"
       @restart="startQuiz"
-      @home="view = 'list'"
+      @home="view = 'groups'"
     />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import GroupList from './components/GroupList.vue'
 import WordList from './components/WordList.vue'
 import Quiz from './components/Quiz.vue'
 import Result from './components/Result.vue'
 import { words } from './data/words.js'
 
-const view = ref('list')
+const view = ref('groups')
+const activeGroupId = ref(null)
 const selectedWords = ref([])
 const quizScore = ref(0)
 const lastEnabledIds = ref([])
+
+function selectGroup(groupId) {
+  activeGroupId.value = groupId
+  view.value = 'list'
+}
 
 function startQuiz(enabledIds) {
   const ids = enabledIds || lastEnabledIds.value

@@ -101,12 +101,17 @@ const len = computed(() => word.value.length)
 
 const userChars = reactive({})
 
-// Shuffled letters from the word
+// Shuffled letters from the word + 2 random extra letters
+const alphabet = 'abcdefghijklmnopqrstuvwxyz'
+const extraLetters = []
+while (extraLetters.length < 2) {
+  const r = alphabet[Math.floor(Math.random() * 26)]
+  extraLetters.push(r)
+}
 const shuffledLetters = reactive(
-  word.value
-    .split('')
-    .map((ch) => ({ ch: ch.toLowerCase(), used: false }))
-    .sort(() => Math.random() - 0.5)
+  [...word.value.split('').map(ch => ({ ch: ch.toLowerCase(), used: false })),
+   ...extraLetters.map(ch => ({ ch, used: false }))
+  ].sort(() => Math.random() - 0.5)
 )
 
 const allFilled = computed(() => {
