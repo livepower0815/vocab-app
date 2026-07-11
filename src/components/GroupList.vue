@@ -14,39 +14,16 @@
           <div class="group-count">{{ words.length }} 個單字</div>
         </div>
 
-        <!-- User groups -->
+        <!-- Lesson groups derived from words.js -->
         <div
-          v-for="g in groups"
-          :key="g.id"
+          v-for="g in lessonGroups"
+          :key="g.number"
           class="group-card"
-          @click="$emit('select', g.id)"
+          @click="$emit('select', g.number)"
         >
-          <button class="btn-delete" @click.stop="deleteGroup(g.id)" title="刪除群組">&times;</button>
-          <div class="group-icon">📁</div>
-          <div class="group-name">{{ g.name }}</div>
-          <div class="group-count">{{ g.wordIds.length }} 個單字</div>
-        </div>
-
-        <!-- Add group card -->
-        <div v-if="!showNewGroup" class="group-card add-card" @click="showNewGroup = true">
-          <div class="group-icon">+</div>
-          <div class="group-name">新增群組</div>
-        </div>
-
-        <!-- New group input card -->
-        <div v-else class="group-card input-card">
-          <input
-            v-model="newGroupName"
-            class="group-input"
-            placeholder="群組名稱"
-            @keydown.enter="createGroup"
-            @keydown.escape="cancelNew"
-            ref="inputRef"
-          />
-          <div class="input-actions">
-            <button class="btn-action" @click="createGroup">建立</button>
-            <button class="btn-action cancel" @click="cancelNew">取消</button>
-          </div>
+          <div class="group-icon">📖</div>
+          <div class="group-name">Lesson-{{ g.number }}</div>
+          <div class="group-count">{{ g.count }} 個單字</div>
         </div>
       </div>
     </div>
@@ -54,56 +31,21 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, nextTick } from 'vue'
+import { computed } from 'vue'
 import { words } from '../data/words.js'
 
-const GROUPS_KEY = 'vocab-groups'
+defineEmits(['select'])
 
-const emit = defineEmits(['select'])
-
-function loadGroups() {
-  try {
-    const saved = localStorage.getItem(GROUPS_KEY)
-    if (saved) return JSON.parse(saved)
-  } catch {}
-  return []
-}
-
-const groups = reactive(loadGroups())
-
-function saveGroups() {
-  localStorage.setItem(GROUPS_KEY, JSON.stringify(groups))
-}
-
-const showNewGroup = ref(false)
-const newGroupName = ref('')
-const inputRef = ref(null)
-
-let nextGroupId = groups.length ? Math.max(...groups.map(g => g.id)) + 1 : 1
-
-function createGroup() {
-  const name = newGroupName.value.trim()
-  if (!name) return
-  groups.push({ id: nextGroupId++, name, wordIds: [] })
-  saveGroups()
-  cancelNew()
-}
-
-function deleteGroup(id) {
-  const idx = groups.findIndex(g => g.id === id)
-  if (idx !== -1) {
-    groups.splice(idx, 1)
-    saveGroups()
+const lessonGroups = computed(() => {
+  const map = new Map()
+  for (const w of words) {
+    if (w.group != null) {
+      map.set(w.group, (map.get(w.group) || 0) + 1)
+    }
   }
-}
-
-function cancelNew() {
-  newGroupName.value = ''
-  showNewGroup.value = false
-}
-
-watch(showNewGroup, (v) => {
-  if (v) nextTick(() => inputRef.value?.focus())
+  return [...map.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([number, count]) => ({ number, count }))
 })
 </script>
 
@@ -164,24 +106,6 @@ h1 {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
-.group-card.add-card {
-  border-style: dashed;
-  opacity: 0.7;
-}
-
-.group-card.add-card:hover {
-  opacity: 1;
-}
-
-.group-card.input-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  cursor: default;
-}
-
 .group-icon {
   font-size: 2.5rem;
   margin-bottom: 12px;
@@ -199,68 +123,4 @@ h1 {
   color: rgba(255, 255, 255, 0.65);
 }
 
-.btn-delete {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 1.1rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  line-height: 1;
-}
-
-.btn-delete:hover {
-  background: #e53e3e;
-  color: #fff;
-}
-
-.group-input {
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.4);
-  background: rgba(255,255,255,0.2);
-  color: #fff;
-  font-size: 0.95rem;
-  outline: none;
-  width: 100%;
-  text-align: center;
-}
-
-.group-input::placeholder {
-  color: rgba(255,255,255,0.5);
-}
-
-.input-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-action {
-  background: rgba(255,255,255,0.25);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.4);
-  padding: 6px 16px;
-  border-radius: 16px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-action:hover {
-  background: rgba(255,255,255,0.4);
-}
-
-.btn-action.cancel {
-  background: rgba(255,255,255,0.1);
-}
 </style>
