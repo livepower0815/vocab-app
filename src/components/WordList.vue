@@ -5,7 +5,10 @@
         <button class="btn-back" @click="$emit('back')">← 返回</button>
         <h1>{{ groupName }}</h1>
         <p class="subtitle">已選 {{ enabledCount }} / {{ poolWords.length }} 個單字</p>
-        <button class="btn-start" :disabled="enabledCount === 0" @click="$emit('start', enabledIds)">開始測驗</button>
+        <div class="action-row">
+          <button class="btn-learn" :disabled="enabledCount === 0" @click="$emit('learn', enabledIds)">學習</button>
+          <button class="btn-start" :disabled="enabledCount === 0" @click="$emit('start', enabledIds)">測驗</button>
+        </div>
         <div class="toggle-all-row">
           <button class="btn-toggle-all" @click="enableAll">全開</button>
           <button class="btn-toggle-all" @click="disableAll">全關</button>
@@ -39,7 +42,7 @@ const props = defineProps({
   groupId: { default: null },
 })
 
-defineEmits(['start', 'back'])
+defineEmits(['start', 'learn', 'back'])
 
 const STORAGE_KEY = 'vocab-enabled-words'
 
@@ -131,11 +134,40 @@ h1 {
   margin-bottom: 24px;
 }
 
+.action-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.btn-learn {
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+  border: 2px solid rgba(255,255,255,0.5);
+  padding: 14px 40px;
+  border-radius: 50px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.btn-learn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: rgba(255,255,255,0.3);
+}
+
+.btn-learn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .btn-start {
   background: #fff;
   color: #764ba2;
   border: none;
-  padding: 14px 48px;
+  padding: 14px 40px;
   border-radius: 50px;
   font-size: 1.1rem;
   font-weight: 700;

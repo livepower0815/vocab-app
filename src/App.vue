@@ -5,12 +5,18 @@
       v-else-if="view === 'list'"
       :groupId="activeGroupId"
       @start="startQuiz"
+      @learn="startLearn"
       @back="view = 'groups'"
     />
     <Quiz
       v-else-if="view === 'quiz'"
       :words="selectedWords"
       @finish="showResult"
+      @back="view = 'list'"
+    />
+    <Learn
+      v-else-if="view === 'learn'"
+      :words="selectedWords"
       @back="view = 'list'"
     />
     <Result
@@ -27,6 +33,7 @@
 import { ref } from 'vue'
 import GroupList from './components/GroupList.vue'
 import WordList from './components/WordList.vue'
+import Learn from './components/Learn.vue'
 import Quiz from './components/Quiz.vue'
 import Result from './components/Result.vue'
 import { words } from './data/words.js'
@@ -40,6 +47,13 @@ const lastEnabledIds = ref([])
 function selectGroup(groupId) {
   activeGroupId.value = groupId
   view.value = 'list'
+}
+
+function startLearn(enabledIds) {
+  const ids = enabledIds || lastEnabledIds.value
+  lastEnabledIds.value = ids
+  selectedWords.value = words.filter(w => ids.includes(w.id))
+  view.value = 'learn'
 }
 
 function startQuiz(enabledIds) {
